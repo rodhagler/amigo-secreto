@@ -55,6 +55,15 @@
   .botoes button { font-size: .85em; padding: 8px 14px; }
   details { margin-top: 24px; background: #fff; border: 1px solid #eadfc8; border-radius: 14px; padding: 14px; }
   summary { font-weight: 700; cursor: pointer; }
+  /* Lista de conferência: ao lado em tela larga, acima do botão de sortear em tela estreita */
+  #lista { background: #fff; border: 1px solid #eadfc8; border-radius: 14px; padding: 14px; margin-top: 24px; }
+  #lista h3 { margin: 0 0 8px; font-size: 1em; }
+  #lista ol { margin: 0; padding-left: 1.8em; }
+  #lista li { display: list-item; list-style: decimal; background: none; border: 0; border-radius: 0; padding: 2px 0; margin: 0; }
+  #lista li small { display: inline; }
+  @media (min-width: 1240px) {
+    #lista { position: fixed; top: 24px; left: calc(50% + 356px); width: 250px; max-height: calc(100vh - 48px); overflow: auto; margin: 0; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+  }
   #resultado { margin-top: 32px; padding-top: 24px; border-top: 3px dashed #c9bfa6; }
 
   /* Tela de quem recebeu o link */
@@ -143,6 +152,11 @@
       <div class="botoes"><button type="button" class="sec" id="evo-link">Copiar link para configurar outro celular</button></div>
       <p><small id="evo-link-msg">Quem abrir esse link fica com o envio automático pronto, sem preencher nada. Mande só para quem vai fazer o sorteio: quem tiver o link consegue enviar mensagens pelo seu WhatsApp.</small></p>
     </details>
+
+    <aside id="lista" aria-label="Lista de participantes">
+      <h3>Participantes: <span id="total">0</span></h3>
+      <ol id="nomes-lista"></ol>
+    </aside>
 
     <p class="erro" id="erro" role="alert" hidden></p>
     <button class="big" type="submit" id="botao-sortear">Sortear</button>
@@ -306,14 +320,25 @@ function telaOrganizador() {
     for (const [ddi, nomePais] of PAISES) sel.add(new Option(ddi ? nomePais + ' (+' + ddi + ')' : nomePais + ' (digite o código junto)', ddi));
     sel.value = pais;
     const x = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Tirar' });
-    x.onclick = () => div.remove();
+    x.onclick = () => { div.remove(); atualizarLista(); };
     div.append(n, sel, c, x);
     $('linhas').append(div);
     return n;
   }
   const lerPessoas = () => [...$('linhas').children]
     .map(d => ({ nome: d.children[0].value.trim(), pais: d.children[1].value, contato: d.children[2].value.trim() })).filter(p => p.nome);
-  const preencher = pessoas => { $('linhas').replaceChildren(); pessoas.forEach(p => addLinha(p.nome, p.contato, p.pais)); };
+  function atualizarLista() {
+    const ps = lerPessoas();
+    $('total').textContent = ps.length;
+    $('nomes-lista').replaceChildren(...ps.map(p => {
+      const li = document.createElement('li');
+      li.textContent = p.nome;
+      if (!p.contato) li.append(Object.assign(document.createElement('small'), { textContent: ' (sem celular)' }));
+      return li;
+    }));
+  }
+  $('linhas').addEventListener('input', atualizarLista);
+  const preencher = pessoas => { $('linhas').replaceChildren(); pessoas.forEach(p => addLinha(p.nome, p.contato, p.pais)); atualizarLista(); };
   // est.nomes: formato antigo, um "Nome, contato" por linha
   preencher(est.pessoas || (est.nomes || '\n\n').split('\n').map(l => { const [nome = '', contato = ''] = l.split(',').map(s => s.trim()); return { nome, contato }; }));
   $('mais').onclick = () => addLinha().focus();
