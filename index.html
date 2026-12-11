@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo Secreto da Família</title>
+<style>
+  body { font-family: system-ui, sans-serif; font-size: 20px; line-height: 1.5; margin: 0; background: #f4f7f2; color: #1c2b1e; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6em; margin: 0 0 16px; }
+  label { display: block; margin-top: 16px; font-weight: 600; }
+  small { font-weight: 400; color: #4a5a4c; display: block; }
+  input, textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border: 2px solid #8aa18d; border-radius: 8px; background: #fff; }
+  button, a.btn { font: inherit; font-weight: 600; padding: 12px 18px; border: 0; border-radius: 8px; background: #1f7a3a; color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.sec { background: #fff; color: #1f7a3a; border: 2px solid #1f7a3a; }
+  .big { font-size: 1.2em; padding: 18px 28px; margin-top: 24px; }
+  .erro { color: #a11; font-weight: 600; margin-top: 16px; }
+  .aviso { background: #fff3cd; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+  li { list-style: none; background: #fff; border-radius: 8px; padding: 12px; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  li b { flex: 1 1 100%; }
+  ul { padding: 0; }
+  #nome-sorteado { font-size: 2.6em; font-weight: 800; color: #1f7a3a; margin: 16px 0; overflow-wrap: anywhere; }
+  .centro { text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+
+<!-- Tela do organizador -->
+<section id="organizador" hidden>
+  <h1>Amigo Secreto da Família</h1>
+  <p class="aviso" id="aviso-local" hidden>Esta página está aberta direto do computador. Os links só vão abrir no celular dos outros depois que ela estiver publicada na internet.</p>
+  <form id="form">
+    <label for="nomes">Quem participa? <small>Um por linha. Se quiser, ponha o celular com DDD ou o e-mail depois de uma vírgula. Ex.: Ana, 11 91234-5678</small></label>
+    <textarea id="nomes" rows="8" required></textarea>
+
+    <label for="bloqueios">Quem não pode se tirar? (opcional) <small>Um par por linha, separado por vírgula. Ex.: Ana, João</small></label>
+    <textarea id="bloqueios" rows="3"></textarea>
+
+    <label for="valor">Valor máximo do presente (opcional) <small>Vale para todo mundo e aparece no link de cada pessoa.</small></label>
+    <input id="valor" placeholder="R$ 50">
+    <label for="data">Data da troca (opcional)</label>
+    <input id="data" type="date">
+    <label for="local">Local (opcional)</label>
+    <input id="local" placeholder="Casa da vó">
+
+    <p class="erro" id="erro" role="alert" hidden></p>
+    <button class="big" type="submit">Sortear</button>
+  </form>
+
+  <div id="resultado" hidden>
+    <h2>Pronto! Mande um link para cada pessoa.</h2>
+    <p>Você não vê quem tirou quem. Se sortear de novo, mande todos os links outra vez: os antigos não combinam com os novos.</p>
+    <ul id="links"></ul>
+  </div>
+</section>
+
+<!-- Tela de quem recebeu o link -->
+<section id="participante" class="centro" hidden>
+  <h1>Olá, <span id="quem"></span>!</h1>
+  <p id="antes">Confira se ninguém está olhando a sua tela.</p>
+  <button class="big" id="revelar">Ver quem eu tirei</button>
+  <div id="revelado" hidden>
+    <p>Você tirou:</p>
+    <div id="nome-sorteado"></div>
+    <p id="detalhes"></p>
+    <p>Guarde segredo!</p>
+  </div>
+</section>
+
+</main>
+<script>
+const $ = id => document.getElementById(id);
+
+// <draw>
+// Devolve perm onde perm[i] é o índice de quem i tirou, ou null se não achar.
+// bloqueados: Set de "i>j" (i não pode tirar j).
+function sortear(n, bloqueados, rand = Math.random) {
+  for (let t = 0; t < 5000; t++) {
+    const p = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [p[i], p[j]] = [p[j], p[i]];
+    }
+    if (p.every((j, i) => j !== i && !bloqueados.has(i + '>' + j))) return p;
+  }
+  return null;
+}
+// </draw>
+
+// shortcut: o link só embaralha o nome (base64), não é criptografia; quem receber o link de outro vê o resultado dele. Trocar por servidor se isso virar problema.
+const codificar = obj => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(obj))))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const decodificar = s => JSON.parse(new TextDecoder().decode(
+  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+
+function telaParticipante(d) {
+  $('participante').hidden = false;
+  $('quem').textContent = d.de;
+  $('revelar').onclick = () => {
+    $('nome-sorteado').textContent = d.para;
+    const dt = d.data ? d.data.split('-').reverse().join('/') : '';
+    $('detalhes').textContent = [d.valor && 'Presente de até ' + d.valor, dt && 'Data: ' + dt, d.local && 'Local: ' + d.local]
+      .filter(Boolean).join(' · ');
+    $('revelado').hidden = false;
+    $('revelar').hidden = $('antes').hidden = true;
+  };
+}
+
+function telaOrganizador() {
+  $('organizador').hidden = false;
+  $('aviso-local').hidden = location.protocol !== 'file:';
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    $('resultado').hidden = true;
+    const erro = msg => { $('erro').textContent = msg; $('erro').hidden = false; };
+    $('erro').hidden = true;
+
+    // Cada linha: "Nome" ou "Nome, celular" ou "Nome, e-mail"
+    const linhas = $('nomes').value.split('\n').map(s => s.trim()).filter(Boolean).map(l => l.split(',').map(s => s.trim()));
+    const nomes = linhas.map(l => l[0]);
+    const contatos = linhas.map(l => l[1] || '');
+    const chave = s => s.trim().toLowerCase();
+    if (nomes.length < 3) return erro('Coloque pelo menos 3 pessoas.');
+    if (new Set(nomes.map(chave)).size !== nomes.length) return erro('Há nomes repetidos. Diferencie com sobrenome ou apelido.');
+
+    const bloqueados = new Set();
+    for (const linha of $('bloqueios').value.split('\n').filter(l => l.trim())) {
+      const par = linha.split(',').map(s => nomes.findIndex(n => chave(n) === chave(s)));
+      if (par.length !== 2 || par.includes(-1)) return erro('Não entendi o par "' + linha.trim() + '". Use dois nomes da lista, separados por vírgula.');
+      bloqueados.add(par[0] + '>' + par[1]).add(par[1] + '>' + par[0]);
+    }
+
+    const p = sortear(nomes.length, bloqueados);
+    if (!p) return erro('Não dá para sortear com essas restrições. Tire algum par da lista de quem não pode se tirar.');
+
+    const base = location.href.split('#')[0];
+    $('links').replaceChildren(...nomes.map((nome, i) => {
+      const link = base + '#' + codificar({ de: nome, para: nomes[p[i]], valor: $('valor').value.trim(), data: $('data').value, local: $('local').value.trim() });
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = nome;
+      const zap = document.createElement('a');
+      zap.className = 'btn';
+      zap.target = '_blank';
+      zap.rel = 'noopener';
+      const msg = 'Oi, ' + nome + '! Toque no link para ver quem você tirou no amigo secreto: ' + link;
+      const ehEmail = contatos[i].includes('@');
+      let fone = ehEmail ? '' : contatos[i].replace(/\D/g, '');
+      if (fone && fone.length <= 11) fone = '55' + fone; // DDD + número, sem o código do Brasil
+      zap.href = ehEmail
+        ? 'mailto:' + encodeURIComponent(contatos[i]) + '?subject=' + encodeURIComponent('Seu amigo secreto') + '&body=' + encodeURIComponent(msg)
+        : 'https://wa.me/' + fone + '?text=' + encodeURIComponent(msg);
+      zap.textContent = ehEmail ? 'Enviar por e-mail' : 'Enviar no WhatsApp';
+      const copiar = document.createElement('button');
+      copiar.type = 'button';
+      copiar.className = 'sec';
+      copiar.textContent = 'Copiar link';
+      copiar.onclick = async () => {
+        try { await navigator.clipboard.writeText(link); copiar.textContent = 'Copiado!'; }
+        catch { prompt('Copie o link de ' + nome + ':', link); }
+      };
+      li.append(b, zap, copiar);
+      return li;
+    }));
+    $('resultado').hidden = false;
+    $('resultado').scrollIntoView({ behavior: 'smooth' });
+  };
+}
+
+if (typeof document !== 'undefined') {
+  let dados = null;
+  if (location.hash.length > 1) { try { dados = decodificar(location.hash.slice(1)); } catch {} }
+  if (dados && dados.de && dados.para) telaParticipante(dados);
+  else telaOrganizador();
+}
+</script>
+</body>
+</html>
