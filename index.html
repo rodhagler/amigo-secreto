@@ -22,6 +22,39 @@
   #nome-sorteado { font-size: 2.6em; font-weight: 800; color: #1f7a3a; margin: 16px 0; overflow-wrap: anywhere; }
   .centro { text-align: center; }
   [hidden] { display: none !important; }
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; }
+  legend { font-weight: 600; padding: 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .linha input { flex: 1 1 180px; width: auto; }
+  .linha button { background: #fff; color: #a11; border: 2px solid #a11; padding: 8px 14px; }
+  .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  details { margin-top: 24px; background: #fff; border-radius: 8px; padding: 12px; }
+  summary { font-weight: 600; cursor: pointer; }
+  li i { font-style: normal; font-weight: 600; }
+
+  /* Dado 3D */
+  #cena { perspective: 700px; height: 260px; display: grid; place-items: center; overflow: hidden; }
+  #dado { width: 120px; height: 120px; position: relative; transform-style: preserve-3d; transform: rotateX(-25deg) rotateY(-30deg); animation: rolar 2.8s cubic-bezier(.15,.6,.3,1); }
+  /* Pintas desenhadas com gradientes: --p é a cor de uma pinta, cada var abaixo é uma posição. */
+  #dado span { position: absolute; inset: 0; background-color: #fff; border: 3px solid #1f7a3a; border-radius: 10px;
+    --p: #b3261e 10%, transparent 11%;
+    --c: radial-gradient(circle at 50% 50%, var(--p)); --tl: radial-gradient(circle at 25% 25%, var(--p)); --tr: radial-gradient(circle at 75% 25%, var(--p));
+    --bl: radial-gradient(circle at 25% 75%, var(--p)); --br: radial-gradient(circle at 75% 75%, var(--p));
+    --ml: radial-gradient(circle at 25% 50%, var(--p)); --mr: radial-gradient(circle at 75% 50%, var(--p)); }
+  #dado span:nth-child(1) { transform: translateZ(60px); background-image: var(--c); }
+  #dado span:nth-child(2) { transform: rotateY(90deg) translateZ(60px); background-image: var(--tl), var(--br); }
+  #dado span:nth-child(3) { transform: rotateY(180deg) translateZ(60px); background-image: var(--tl), var(--tr), var(--ml), var(--mr), var(--bl), var(--br); }
+  #dado span:nth-child(4) { transform: rotateY(-90deg) translateZ(60px); background-image: var(--tl), var(--tr), var(--c), var(--bl), var(--br); }
+  #dado span:nth-child(5) { transform: rotateX(90deg) translateZ(60px); background-image: var(--tl), var(--c), var(--br); }
+  #dado span:nth-child(6) { transform: rotateX(-90deg) translateZ(60px); background-image: var(--tl), var(--tr), var(--bl), var(--br); }
+  @keyframes rolar {
+    0%   { transform: translateY(-260px) rotateX(900deg) rotateY(1300deg) rotateZ(400deg); }
+    55%  { transform: translateY(40px) rotateX(250deg) rotateY(380deg) rotateZ(60deg); }
+    75%  { transform: translateY(-30px) rotateX(60deg) rotateY(80deg) rotateZ(10deg); }
+    100% { transform: rotateX(-25deg) rotateY(-30deg); }
+  }
+  #revelado { animation: surgir .5s ease-out; }
+  @keyframes surgir { from { transform: scale(.4); opacity: 0; } }
 </style>
 </head>
 <body>
@@ -32,26 +65,49 @@
   <h1>Amigo Secreto da Família</h1>
   <p class="aviso" id="aviso-local" hidden>Esta página está aberta direto do computador. Os links só vão abrir no celular dos outros depois que ela estiver publicada na internet.</p>
   <form id="form">
-    <label for="nomes">Quem participa? <small>Um por linha. Se quiser, ponha o celular com DDD ou o e-mail depois de uma vírgula. Ex.: Ana, 11 91234-5678</small></label>
-    <textarea id="nomes" rows="8" required></textarea>
+    <fieldset>
+      <legend>Quem participa?</legend>
+      <small>Nome e celular com DDD (ou e-mail) de cada pessoa. A lista fica guardada neste navegador para o ano que vem.</small>
+      <div id="linhas"></div>
+      <div class="botoes">
+        <button type="button" class="sec" id="mais">+ Adicionar pessoa</button>
+        <button type="button" class="sec" id="exportar">Baixar cópia da lista</button>
+        <button type="button" class="sec" id="importar">Carregar cópia</button>
+        <input type="file" id="arquivo" accept="application/json,.json" hidden>
+      </div>
+    </fieldset>
 
     <label for="bloqueios">Quem não pode se tirar? (opcional) <small>Um par por linha, separado por vírgula. Ex.: Ana, João</small></label>
     <textarea id="bloqueios" rows="3"></textarea>
 
     <label for="valor">Valor máximo do presente (opcional) <small>Vale para todo mundo e aparece no link de cada pessoa.</small></label>
     <input id="valor" placeholder="R$ 50">
-    <label for="data">Data da troca (opcional)</label>
+    <label for="data">Data da troca (opcional) <small>Com data, o sorteio só pode ser refeito até 10 dias antes dela.</small></label>
     <input id="data" type="date">
     <label for="local">Local (opcional)</label>
     <input id="local" placeholder="Casa da vó">
 
+    <details id="evo">
+      <summary>Envio automático pelo WhatsApp (Evolution API)</summary>
+      <p><small>Opcional. Com isto preenchido, um botão envia o link de todo mundo de uma vez pelo seu servidor Evolution. Os dados ficam guardados só neste navegador.</small></p>
+      <label for="evo-url">Endereço do servidor</label>
+      <input id="evo-url" type="url" placeholder="https://evolution.seuservidor.com">
+      <label for="evo-inst">Nome da instância</label>
+      <input id="evo-inst">
+      <label for="evo-key">Chave (API key)</label>
+      <input id="evo-key" type="password" autocomplete="off">
+    </details>
+
     <p class="erro" id="erro" role="alert" hidden></p>
-    <button class="big" type="submit">Sortear</button>
+    <button class="big" type="submit" id="botao-sortear">Sortear</button>
   </form>
 
   <div id="resultado" hidden>
-    <h2>Pronto! Mande um link para cada pessoa.</h2>
-    <p>Você não vê quem tirou quem. Se sortear de novo, mande todos os links outra vez: os antigos não combinam com os novos.</p>
+    <h2>Sorteio nº <span id="numero"></span> pronto! Mande um link para cada pessoa.</h2>
+    <p>Você não vê quem tirou quem. Este sorteio fica guardado neste navegador: pode fechar a página e voltar depois.</p>
+    <p id="prazo"></p>
+    <button class="big" type="button" id="enviar-todos" hidden>Enviar todos pelo WhatsApp</button>
+    <p id="envio-status" role="status"></p>
     <ul id="links"></ul>
   </div>
 </section>
@@ -59,9 +115,13 @@
 <!-- Tela de quem recebeu o link -->
 <section id="participante" class="centro" hidden>
   <h1>Olá, <span id="quem"></span>!</h1>
+  <p class="aviso" id="novo-sorteio" hidden></p>
   <p id="antes">Confira se ninguém está olhando a sua tela.</p>
-  <button class="big" id="revelar">Ver quem eu tirei</button>
-  <div id="revelado" hidden>
+  <button class="big" id="revelar">Jogar o dado e ver quem eu tirei</button>
+  <div id="cena" aria-hidden="true" hidden>
+    <div id="dado"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  </div>
+  <div id="revelado" role="status" hidden>
     <p>Você tirou:</p>
     <div id="nome-sorteado"></div>
     <p id="detalhes"></p>
@@ -72,6 +132,8 @@
 </main>
 <script>
 const $ = id => document.getElementById(id);
+const CHAVE = 'amigo-secreto';
+const DIAS_PRAZO = 10;
 
 // <draw>
 // Devolve perm onde perm[i] é o índice de quem i tirou, ou null se não achar.
@@ -87,6 +149,14 @@ function sortear(n, bloqueados, rand = Math.random) {
   }
   return null;
 }
+
+const dia = s => new Date(s + 'T00:00');
+// Último dia em que o sorteio pode ser refeito (10 dias antes da troca).
+function limiteRefazer(dataTroca) {
+  const d = dia(dataTroca);
+  d.setDate(d.getDate() - DIAS_PRAZO);
+  return d;
+}
 // </draw>
 
 // shortcut: o link só embaralha o nome (base64), não é criptografia; quem receber o link de outro vê o resultado dele. Trocar por servidor se isso virar problema.
@@ -98,29 +168,171 @@ const decodificar = s => JSON.parse(new TextDecoder().decode(
 function telaParticipante(d) {
   $('participante').hidden = false;
   $('quem').textContent = d.de;
-  $('revelar').onclick = () => {
+  if (d.n > 1) {
+    $('novo-sorteio').textContent = 'O sorteio foi refeito. Este é o sorteio nº ' + d.n + ': vale este link, ignore os anteriores.';
+    $('novo-sorteio').hidden = false;
+  }
+  const mostrar = () => {
     $('nome-sorteado').textContent = d.para;
     const dt = d.data ? d.data.split('-').reverse().join('/') : '';
     $('detalhes').textContent = [d.valor && 'Presente de até ' + d.valor, dt && 'Data: ' + dt, d.local && 'Local: ' + d.local]
       .filter(Boolean).join(' · ');
+    $('cena').hidden = true;
     $('revelado').hidden = false;
-    $('revelar').hidden = $('antes').hidden = true;
   };
+  $('revelar').onclick = () => {
+    $('revelar').hidden = $('antes').hidden = true;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return mostrar();
+    $('cena').hidden = false;
+    $('dado').addEventListener('animationend', () => setTimeout(mostrar, 500), { once: true });
+  };
+}
+
+// shortcut: o sorteio fica só no navegador do organizador (localStorage); cancelar não apaga links já enviados, só gera novos com número maior. Precisa de servidor para invalidar de verdade.
+function carregar() { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; } }
+function guardar(est) { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } catch {} }
+
+const foneDe = contato => {
+  if (contato.includes('@')) return '';
+  const f = contato.replace(/\D/g, '');
+  return f && f.length <= 11 ? '55' + f : f; // DDD + número, sem o código do Brasil
+};
+
+async function enviarEvolution(evo, numero, texto) {
+  const url = evo.url.replace(/\/+$/, '') + '/message/sendText/' + encodeURIComponent(evo.inst);
+  const post = corpo => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: evo.key }, body: JSON.stringify(corpo) });
+  let r = await post({ number: numero, text: texto });                                  // Evolution API v2
+  if (r.status === 400) r = await post({ number: numero, textMessage: { text: texto } }); // Evolution API v1
+  if (!r.ok) throw new Error('erro ' + r.status);
 }
 
 function telaOrganizador() {
   $('organizador').hidden = false;
   $('aviso-local').hidden = location.protocol !== 'file:';
+  const hoje = dia(new Date().toLocaleDateString('sv')); // sv = AAAA-MM-DD no fuso local
+  let est = carregar();
+  // Sorteio cuja troca já passou é coisa do ano anterior: o próximo começa do nº 1.
+  if (est.n && est.data && hoje > dia(est.data)) est.n = 0;
+
+  for (const campo of ['bloqueios', 'valor', 'data', 'local']) if (est[campo]) $(campo).value = est[campo];
+
+  function addLinha(nome = '', contato = '') {
+    const div = document.createElement('div');
+    div.className = 'linha';
+    const n = Object.assign(document.createElement('input'), { placeholder: 'Nome', value: nome });
+    n.setAttribute('aria-label', 'Nome');
+    const c = Object.assign(document.createElement('input'), { placeholder: 'Celular com DDD ou e-mail', value: contato });
+    c.setAttribute('aria-label', 'Celular com DDD ou e-mail');
+    const x = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Tirar' });
+    x.onclick = () => div.remove();
+    div.append(n, c, x);
+    $('linhas').append(div);
+    return n;
+  }
+  const lerPessoas = () => [...$('linhas').children]
+    .map(d => ({ nome: d.children[0].value.trim(), contato: d.children[1].value.trim() })).filter(p => p.nome);
+  const preencher = pessoas => { $('linhas').replaceChildren(); pessoas.forEach(p => addLinha(p.nome, p.contato)); };
+  // est.nomes: formato antigo, um "Nome, contato" por linha
+  preencher(est.pessoas || (est.nomes || '\n\n').split('\n').map(l => { const [nome = '', contato = ''] = l.split(',').map(s => s.trim()); return { nome, contato }; }));
+  $('mais').onclick = () => addLinha().focus();
+
+  $('exportar').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ pessoas: lerPessoas(), bloqueios: $('bloqueios').value }, null, 2)], { type: 'application/json' }));
+    a.download = 'amigo-secreto-lista.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  $('importar').onclick = () => $('arquivo').click();
+  $('arquivo').onchange = async () => {
+    try {
+      const d = JSON.parse(await $('arquivo').files[0].text());
+      preencher(d.pessoas.map(p => ({ nome: String(p.nome || ''), contato: String(p.contato || '') })));
+      $('bloqueios').value = String(d.bloqueios || '');
+    } catch { alert('Não consegui ler esse arquivo. Use o que foi baixado em "Baixar cópia da lista".'); }
+    $('arquivo').value = '';
+  };
+
+  // Evolution API: a chave fica só no localStorage deste navegador, nunca no código da página.
+  const lerEvo = () => ({ url: $('evo-url').value.trim(), inst: $('evo-inst').value.trim(), key: $('evo-key').value.trim() });
+  const evoPronto = () => { const e = lerEvo(); return e.url && e.inst && e.key; };
+  let evoSalvo = {};
+  try { evoSalvo = JSON.parse(localStorage.getItem(CHAVE + '-evo')) || {}; } catch {}
+  for (const c of ['url', 'inst', 'key']) {
+    $('evo-' + c).value = evoSalvo[c] || '';
+    $('evo-' + c).oninput = () => { try { localStorage.setItem(CHAVE + '-evo', JSON.stringify(lerEvo())); } catch {} $('enviar-todos').hidden = !(est.n && evoPronto()); };
+  }
+
+  const mensagem = (nome, link) => 'Oi, ' + nome + '! Toque no link para ver quem você tirou no amigo secreto'
+    + (est.n > 1 ? ' (sorteio refeito, ignore o link anterior)' : '') + ': ' + link;
+
+  $('enviar-todos').onclick = async () => {
+    const fila = est.links.filter(l => foneDe(l.contato) && !l.enviado);
+    const semFone = est.links.filter(l => !foneDe(l.contato)).length;
+    if (!fila.length) return void ($('envio-status').textContent = 'Não há ninguém com celular esperando envio.');
+    if (!confirm('Enviar ' + fila.length + ' mensagens de WhatsApp agora?')) return;
+    $('enviar-todos').disabled = true;
+    let falhas = 0;
+    for (const [i, l] of fila.entries()) {
+      $('envio-status').textContent = 'Enviando ' + (i + 1) + ' de ' + fila.length + '…';
+      try { await enviarEvolution(lerEvo(), foneDe(l.contato), mensagem(l.nome, l.link)); l.enviado = true; guardar(est); }
+      catch (e) { falhas++; l.falha = e.message === 'Failed to fetch' ? 'sem conexão com o servidor' : e.message; }
+      mostrarResultado();
+      await new Promise(r => setTimeout(r, 1500)); // espaça os envios para o WhatsApp não tratar como spam
+    }
+    $('enviar-todos').disabled = false;
+    $('envio-status').textContent = (fila.length - falhas) + ' enviadas, ' + falhas + ' com falha'
+      + (semFone ? ', ' + semFone + ' sem celular (envie pelo botão da pessoa)' : '') + '.'
+      + (falhas ? ' Clique de novo para tentar só as que falharam.' : '');
+  };
+
+  function mostrarResultado() {
+    if (!est.n) return;
+    $('botao-sortear').textContent = 'Cancelar este sorteio e sortear de novo';
+    $('numero').textContent = est.n;
+    $('prazo').textContent = est.data
+      ? 'Para refazer (alguém saiu ou entrou), mude a lista acima e sorteie de novo até ' + limiteRefazer(est.data).toLocaleDateString('pt-BR') + '.'
+      : 'Para refazer (alguém saiu ou entrou), mude a lista acima e sorteie de novo.';
+    $('enviar-todos').hidden = !evoPronto();
+    $('links').replaceChildren(...est.links.map(({ nome, contato, link, enviado, falha }) => {
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = nome;
+      const zap = document.createElement('a');
+      zap.className = 'btn';
+      zap.target = '_blank';
+      zap.rel = 'noopener';
+      const msg = mensagem(nome, link);
+      const ehEmail = contato.includes('@');
+      const fone = foneDe(contato);
+      zap.href = ehEmail
+        ? 'mailto:' + encodeURIComponent(contato) + '?subject=' + encodeURIComponent('Seu amigo secreto') + '&body=' + encodeURIComponent(msg)
+        : 'https://wa.me/' + fone + '?text=' + encodeURIComponent(msg);
+      zap.textContent = ehEmail ? 'Enviar por e-mail' : 'Enviar no WhatsApp';
+      const copiar = document.createElement('button');
+      copiar.type = 'button';
+      copiar.className = 'sec';
+      copiar.textContent = 'Copiar link';
+      copiar.onclick = async () => {
+        try { await navigator.clipboard.writeText(link); copiar.textContent = 'Copiado!'; }
+        catch { prompt('Copie o link de ' + nome + ':', link); }
+      };
+      const st = document.createElement('i');
+      st.textContent = enviado ? 'Enviado ✓' : falha ? 'Falhou: ' + falha : '';
+      li.append(b, zap, copiar, st);
+      return li;
+    }));
+    $('resultado').hidden = false;
+  }
+  mostrarResultado();
+
   $('form').onsubmit = e => {
     e.preventDefault();
-    $('resultado').hidden = true;
     const erro = msg => { $('erro').textContent = msg; $('erro').hidden = false; };
     $('erro').hidden = true;
 
-    // Cada linha: "Nome" ou "Nome, celular" ou "Nome, e-mail"
-    const linhas = $('nomes').value.split('\n').map(s => s.trim()).filter(Boolean).map(l => l.split(',').map(s => s.trim()));
-    const nomes = linhas.map(l => l[0]);
-    const contatos = linhas.map(l => l[1] || '');
+    const pessoas = lerPessoas();
+    const nomes = pessoas.map(p => p.nome);
     const chave = s => s.trim().toLowerCase();
     if (nomes.length < 3) return erro('Coloque pelo menos 3 pessoas.');
     if (new Set(nomes.map(chave)).size !== nomes.length) return erro('Há nomes repetidos. Diferencie com sobrenome ou apelido.');
@@ -132,39 +344,24 @@ function telaOrganizador() {
       bloqueados.add(par[0] + '>' + par[1]).add(par[1] + '>' + par[0]);
     }
 
+    if (est.n) {
+      if (est.data && hoje > limiteRefazer(est.data))
+        return erro('O prazo para refazer o sorteio terminou em ' + limiteRefazer(est.data).toLocaleDateString('pt-BR') + ' (' + DIAS_PRAZO + ' dias antes da troca).');
+      if (!confirm('Cancelar o sorteio nº ' + est.n + ' e sortear de novo?\n\nTodo mundo vai tirar outra pessoa e você precisa mandar os links novos para todos.')) return;
+    }
+
     const p = sortear(nomes.length, bloqueados);
     if (!p) return erro('Não dá para sortear com essas restrições. Tire algum par da lista de quem não pode se tirar.');
 
     const base = location.href.split('#')[0];
-    $('links').replaceChildren(...nomes.map((nome, i) => {
-      const link = base + '#' + codificar({ de: nome, para: nomes[p[i]], valor: $('valor').value.trim(), data: $('data').value, local: $('local').value.trim() });
-      const li = document.createElement('li');
-      const b = document.createElement('b');
-      b.textContent = nome;
-      const zap = document.createElement('a');
-      zap.className = 'btn';
-      zap.target = '_blank';
-      zap.rel = 'noopener';
-      const msg = 'Oi, ' + nome + '! Toque no link para ver quem você tirou no amigo secreto: ' + link;
-      const ehEmail = contatos[i].includes('@');
-      let fone = ehEmail ? '' : contatos[i].replace(/\D/g, '');
-      if (fone && fone.length <= 11) fone = '55' + fone; // DDD + número, sem o código do Brasil
-      zap.href = ehEmail
-        ? 'mailto:' + encodeURIComponent(contatos[i]) + '?subject=' + encodeURIComponent('Seu amigo secreto') + '&body=' + encodeURIComponent(msg)
-        : 'https://wa.me/' + fone + '?text=' + encodeURIComponent(msg);
-      zap.textContent = ehEmail ? 'Enviar por e-mail' : 'Enviar no WhatsApp';
-      const copiar = document.createElement('button');
-      copiar.type = 'button';
-      copiar.className = 'sec';
-      copiar.textContent = 'Copiar link';
-      copiar.onclick = async () => {
-        try { await navigator.clipboard.writeText(link); copiar.textContent = 'Copiado!'; }
-        catch { prompt('Copie o link de ' + nome + ':', link); }
-      };
-      li.append(b, zap, copiar);
-      return li;
-    }));
-    $('resultado').hidden = false;
+    const n = (est.n || 0) + 1;
+    const comum = { valor: $('valor').value.trim(), data: $('data').value, local: $('local').value.trim() };
+    est = {
+      ...comum, n, pessoas, bloqueios: $('bloqueios').value,
+      links: nomes.map((nome, i) => ({ nome, contato: pessoas[i].contato, link: base + '#' + codificar({ de: nome, para: nomes[p[i]], n, ...comum }) })),
+    };
+    guardar(est);
+    mostrarResultado();
     $('resultado').scrollIntoView({ behavior: 'smooth' });
   };
 }
