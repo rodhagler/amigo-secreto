@@ -27,7 +27,7 @@
 
   label, legend { display: block; margin-top: 18px; font-weight: 700; padding: 0; }
   small { font-weight: 400; color: #4a5a4c; display: block; }
-  input, textarea { width: 100%; font: inherit; padding: 12px; border: 2px solid #c9bfa6; border-radius: 12px; background: #fff; color: inherit; }
+  input, textarea, select { width: 100%; font: inherit; padding: 12px; border: 2px solid #c9bfa6; border-radius: 12px; background: #fff; color: inherit; }
   input:focus, textarea:focus { outline: 3px solid var(--ouro); border-color: var(--verde2); }
   button, a.btn { font: inherit; font-weight: 700; padding: 12px 18px; border: 0; border-radius: 999px; background: var(--verde2); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; transition: transform .1s, box-shadow .1s; }
   button:hover, a.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,.2); }
@@ -48,6 +48,8 @@
   fieldset { border: 0; padding: 0; margin: 0; }
   .linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .linha input { flex: 1 1 180px; width: auto; }
+  .linha select { flex: 0 1 190px; width: auto; }
+  .linha + .linha { border-top: 1px dashed #dccfae; padding-top: 12px; margin-top: 12px; }
   .linha button { background: #fff; color: #a11; border: 2px solid #a11; padding: 8px 14px; }
   .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .botoes button { font-size: .85em; padding: 8px 14px; }
@@ -99,8 +101,8 @@
     <rect x="41" y="28" width="14" height="58" fill="#d9a441"/>
     <path d="M48 28c-6-16-26-16-22-4 3 8 16 6 22 4zm0 0c6-16 26-16 22-4-3 8-16 6-22 4z" fill="#d9a441" stroke="#b9862c" stroke-width="2"/>
   </svg>
-  <p>Amigo Secreto</p>
-  <h1>Família Farid</h1>
+  <p id="t-sub">Amigo Secreto</p>
+  <h1 id="t-fam">Família Farid</h1>
 </header>
 
 <!-- Tela do organizador -->
@@ -109,7 +111,7 @@
   <form id="form">
     <fieldset>
       <legend>Quem participa?</legend>
-      <small>Nome e celular com DDD (ou e-mail) de cada pessoa. A lista fica guardada neste navegador para o ano que vem.</small>
+      <small>Nome, país e celular com DDD (ou e-mail) de cada pessoa. Quem é de fora do Brasil e de Portugal recebe a mensagem em inglês. A lista fica guardada neste navegador para o ano que vem.</small>
       <div id="linhas"></div>
       <div class="botoes">
         <button type="button" class="sec" id="mais">+ Adicionar pessoa</button>
@@ -138,6 +140,8 @@
       <input id="evo-inst">
       <label for="evo-key">Chave (API key)</label>
       <input id="evo-key" type="password" autocomplete="off">
+      <div class="botoes"><button type="button" class="sec" id="evo-link">Copiar link para configurar outro celular</button></div>
+      <p><small id="evo-link-msg">Quem abrir esse link fica com o envio automático pronto, sem preencher nada. Mande só para quem vai fazer o sorteio: quem tiver o link consegue enviar mensagens pelo seu WhatsApp.</small></p>
     </details>
 
     <p class="erro" id="erro" role="alert" hidden></p>
@@ -158,7 +162,7 @@
 
 <!-- Tela de quem recebeu o link -->
 <section id="participante" class="centro" hidden>
-  <h2>Olá, <span id="quem"></span>!</h2>
+  <h2 id="ola"></h2>
   <p class="aviso" id="novo-sorteio" hidden></p>
   <p id="antes">Confira se ninguém está olhando a sua tela.</p>
   <button class="big" id="revelar">Jogar o dado e ver quem eu tirei</button>
@@ -166,10 +170,10 @@
     <div id="dado"><span></span><span></span><span></span><span></span><span></span><span></span></div>
   </div>
   <div id="revelado" role="status" hidden>
-    <p>Você tirou:</p>
+    <p id="t-tirou">Você tirou:</p>
     <div id="nome-sorteado"></div>
     <p id="detalhes"></p>
-    <p>Guarde segredo!</p>
+    <p id="t-segredo">Guarde segredo!</p>
   </div>
 </section>
 
@@ -210,16 +214,30 @@ const decodificar = s => JSON.parse(new TextDecoder().decode(
   Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
 
 function telaParticipante(d) {
+  // Aparelho em qualquer idioma que não seja português vê a tela em inglês.
+  const en = !navigator.language.toLowerCase().startsWith('pt');
   $('participante').hidden = false;
-  $('quem').textContent = d.de;
+  $('ola').textContent = (en ? 'Hi, ' : 'Olá, ') + d.de + '!';
+  if (en) {
+    document.documentElement.lang = 'en';
+    document.title = 'Farid Family Secret Santa';
+    $('t-sub').textContent = 'Secret Santa';
+    $('t-fam').textContent = 'Farid Family';
+    $('antes').textContent = 'Make sure nobody is looking at your screen.';
+    $('revelar').textContent = 'Roll the die and see who I got';
+    $('t-tirou').textContent = 'You got:';
+    $('t-segredo').textContent = 'Keep it a secret!';
+  }
   if (d.n > 1) {
-    $('novo-sorteio').textContent = 'O sorteio foi refeito. Este é o sorteio nº ' + d.n + ': vale este link, ignore os anteriores.';
+    $('novo-sorteio').textContent = en
+      ? 'The draw was redone. This is draw no. ' + d.n + ': use this link and ignore earlier ones.'
+      : 'O sorteio foi refeito. Este é o sorteio nº ' + d.n + ': vale este link, ignore os anteriores.';
     $('novo-sorteio').hidden = false;
   }
   const mostrar = () => {
     $('nome-sorteado').textContent = d.para;
-    const dt = d.data ? d.data.split('-').reverse().join('/') : '';
-    $('detalhes').textContent = [d.valor && 'Presente de até ' + d.valor, dt && 'Data: ' + dt, d.local && 'Local: ' + d.local]
+    const dt = d.data ? dia(d.data).toLocaleDateString(en ? navigator.language : 'pt-BR') : '';
+    $('detalhes').textContent = [d.valor && (en ? 'Gift up to ' : 'Presente de até ') + d.valor, dt && (en ? 'Date: ' : 'Data: ') + dt, d.local && (en ? 'Place: ' : 'Local: ') + d.local]
       .filter(Boolean).join(' · ');
     $('cena').hidden = true;
     $('revelado').hidden = false;
@@ -244,11 +262,19 @@ function telaParticipante(d) {
 function carregar() { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; } }
 function guardar(est) { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } catch {} }
 
-const foneDe = contato => {
+// [código do país, nome]. '' = outro país: a pessoa digita o número já com o código.
+const PAISES = [['55', 'Brasil'], ['1', 'EUA / Canadá'], ['351', 'Portugal'], ['44', 'Reino Unido'], ['34', 'Espanha'], ['39', 'Itália'], ['33', 'França'],
+  ['49', 'Alemanha'], ['41', 'Suíça'], ['54', 'Argentina'], ['52', 'México'], ['961', 'Líbano'], ['971', 'Emirados Árabes'], ['61', 'Austrália'], ['81', 'Japão'], ['', 'Outro país']];
+const falaPortugues = pais => pais === '55' || pais === '351';
+
+// Número completo para o WhatsApp (só dígitos, com código do país), ou '' se não houver celular.
+function foneDe(contato, pais = '55') {
   if (contato.includes('@')) return '';
   const f = contato.replace(/\D/g, '');
-  return f && f.length <= 11 ? '55' + f : f; // DDD + número, sem o código do Brasil
-};
+  if (!f) return '';
+  if (pais === '55') return f.length <= 11 ? '55' + f : f; // aceita com ou sem o 55 na frente
+  return pais + (pais ? f.replace(/^0+/, '') : f);
+}
 
 async function enviarEvolution(evo, numero, texto) {
   const url = evo.url.replace(/(\/manager)?\/*$/, '') + '/message/sendText/' + encodeURIComponent(evo.inst);
@@ -268,22 +294,26 @@ function telaOrganizador() {
 
   for (const campo of ['bloqueios', 'valor', 'data', 'local']) if (est[campo]) $(campo).value = est[campo];
 
-  function addLinha(nome = '', contato = '') {
+  function addLinha(nome = '', contato = '', pais = '55') {
     const div = document.createElement('div');
     div.className = 'linha';
     const n = Object.assign(document.createElement('input'), { placeholder: 'Nome', value: nome });
     n.setAttribute('aria-label', 'Nome');
     const c = Object.assign(document.createElement('input'), { placeholder: 'Celular com DDD ou e-mail', value: contato });
     c.setAttribute('aria-label', 'Celular com DDD ou e-mail');
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', 'País do celular');
+    for (const [ddi, nomePais] of PAISES) sel.add(new Option(ddi ? nomePais + ' (+' + ddi + ')' : nomePais + ' (digite o código junto)', ddi));
+    sel.value = pais;
     const x = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Tirar' });
     x.onclick = () => div.remove();
-    div.append(n, c, x);
+    div.append(n, sel, c, x);
     $('linhas').append(div);
     return n;
   }
   const lerPessoas = () => [...$('linhas').children]
-    .map(d => ({ nome: d.children[0].value.trim(), contato: d.children[1].value.trim() })).filter(p => p.nome);
-  const preencher = pessoas => { $('linhas').replaceChildren(); pessoas.forEach(p => addLinha(p.nome, p.contato)); };
+    .map(d => ({ nome: d.children[0].value.trim(), pais: d.children[1].value, contato: d.children[2].value.trim() })).filter(p => p.nome);
+  const preencher = pessoas => { $('linhas').replaceChildren(); pessoas.forEach(p => addLinha(p.nome, p.contato, p.pais)); };
   // est.nomes: formato antigo, um "Nome, contato" por linha
   preencher(est.pessoas || (est.nomes || '\n\n').split('\n').map(l => { const [nome = '', contato = ''] = l.split(',').map(s => s.trim()); return { nome, contato }; }));
   $('mais').onclick = () => addLinha().focus();
@@ -299,7 +329,7 @@ function telaOrganizador() {
   $('arquivo').onchange = async () => {
     try {
       const d = JSON.parse(await $('arquivo').files[0].text());
-      preencher(d.pessoas.map(p => ({ nome: String(p.nome || ''), contato: String(p.contato || '') })));
+      preencher(d.pessoas.map(p => ({ nome: String(p.nome || ''), contato: String(p.contato || ''), pais: PAISES.some(x => x[0] === p.pais) ? p.pais : '55' })));
       $('bloqueios').value = String(d.bloqueios || '');
     } catch { alert('Não consegui ler esse arquivo. Use o que foi baixado em "Baixar cópia da lista".'); }
     $('arquivo').value = '';
@@ -319,17 +349,27 @@ function telaOrganizador() {
     $('evo-' + c).oninput = () => { try { localStorage.setItem(CHAVE + '-evo', JSON.stringify(lerEvo())); } catch {} mostrarResultado(); };
   }
 
-  const mensagem = (nome, link) => 'Oi, ' + nome + '! Toque no link para ver quem você tirou no amigo secreto da família Farid'
-    + (est.n > 1 ? ' (sorteio refeito, ignore o link anterior)' : '') + ': ' + link;
+  $('evo-link').onclick = async () => {
+    if (!evoPronto()) return void ($('evo-link-msg').textContent = 'Preencha servidor, instância e chave antes de copiar o link.');
+    const link = location.href.split('#')[0] + '#evo=' + codificar(lerEvo());
+    try { await navigator.clipboard.writeText(link); $('evo-link').textContent = 'Link copiado!'; }
+    catch { prompt('Copie o link de configuração:', link); }
+  };
+
+  const mensagem = l => (falaPortugues(l.pais ?? '55')
+    ? 'Oi, ' + l.nome + '! Toque no link para ver quem você tirou no amigo secreto da família Farid' + (est.n > 1 ? ' (sorteio refeito, ignore o link anterior)' : '')
+    : 'Hi, ' + l.nome + '! Tap the link to see who you got in the Farid family Secret Santa' + (est.n > 1 ? ' (the draw was redone, ignore the earlier link)' : '')
+  ) + ': ' + l.link;
+  const fone = l => foneDe(l.contato, l.pais);
 
   async function enviarPara(l) {
-    try { await enviarEvolution(lerEvo(), foneDe(l.contato), mensagem(l.nome, l.link)); l.enviado = true; delete l.falha; guardar(est); return true; }
+    try { await enviarEvolution(lerEvo(), fone(l), mensagem(l)); l.enviado = true; delete l.falha; guardar(est); return true; }
     catch (e) { l.falha = e.message === 'Failed to fetch' ? 'sem conexão com o servidor' : e.message; return false; }
   }
 
   $('enviar-todos').onclick = async () => {
-    const fila = est.links.filter(l => foneDe(l.contato) && !l.enviado);
-    const semFone = est.links.filter(l => !foneDe(l.contato)).length;
+    const fila = est.links.filter(l => fone(l) && !l.enviado);
+    const semFone = est.links.filter(l => !fone(l)).length;
     if (!fila.length) return void ($('envio-status').textContent = 'Não há ninguém com celular esperando envio.');
     if (!confirm('Enviar ' + fila.length + ' mensagens de WhatsApp agora?')) return;
     $('enviar-todos').disabled = true;
@@ -364,14 +404,14 @@ function telaOrganizador() {
       zap.className = 'btn';
       zap.target = '_blank';
       zap.rel = 'noopener';
-      const msg = mensagem(nome, link);
+      const msg = mensagem(l);
       const ehEmail = contato.includes('@');
-      const fone = foneDe(contato);
+      const numero = fone(l);
       zap.href = ehEmail
-        ? 'mailto:' + encodeURIComponent(contato) + '?subject=' + encodeURIComponent('Seu amigo secreto') + '&body=' + encodeURIComponent(msg)
-        : 'https://wa.me/' + fone + '?text=' + encodeURIComponent(msg);
+        ? 'mailto:' + encodeURIComponent(contato) + '?subject=' + encodeURIComponent(falaPortugues(l.pais ?? '55') ? 'Seu amigo secreto' : 'Your Secret Santa') + '&body=' + encodeURIComponent(msg)
+        : 'https://wa.me/' + numero + '?text=' + encodeURIComponent(msg);
       zap.textContent = ehEmail ? 'Enviar por e-mail' : 'Enviar no WhatsApp';
-      if (evoPronto() && fone) { // com a Evolution configurada, o botão envia direto em vez de abrir o WhatsApp
+      if (evoPronto() && numero) { // com a Evolution configurada, o botão envia direto em vez de abrir o WhatsApp
         if (enviado) zap.textContent = 'Enviar de novo';
         zap.onclick = async ev => { ev.preventDefault(); zap.textContent = 'Enviando…'; await enviarPara(l); mostrarResultado(); };
       }
@@ -424,7 +464,7 @@ function telaOrganizador() {
     const comum = { valor: $('valor').value.trim(), data: $('data').value, local: $('local').value.trim() };
     est = {
       ...comum, n, pessoas, bloqueios: $('bloqueios').value,
-      links: nomes.map((nome, i) => ({ nome, contato: pessoas[i].contato, link: base + '#' + codificar({ de: nome, para: nomes[p[i]], n, ...comum }) })),
+      links: nomes.map((nome, i) => ({ nome, contato: pessoas[i].contato, pais: pessoas[i].pais, link: base + '#' + codificar({ de: nome, para: nomes[p[i]], n, ...comum }) })),
     };
     guardar(est);
     mostrarResultado();
@@ -434,6 +474,14 @@ function telaOrganizador() {
 
 if (typeof document !== 'undefined') {
   let dados = null;
+  // Link de configuração (#evo=...): guarda a Evolution neste aparelho e tira a chave da barra de endereço.
+  if (location.hash.startsWith('#evo=')) {
+    try {
+      const { url, inst, key } = decodificar(location.hash.slice(5));
+      localStorage.setItem(CHAVE + '-evo', JSON.stringify({ url: String(url), inst: String(inst), key: String(key) }));
+    } catch {}
+    history.replaceState(null, '', location.pathname);
+  }
   if (location.hash.length > 1) { try { dados = decodificar(location.hash.slice(1)); } catch {} }
   if (dados && dados.de && dados.para) telaParticipante(dados);
   else telaOrganizador();
