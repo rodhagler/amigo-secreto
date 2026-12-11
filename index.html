@@ -199,7 +199,7 @@ const foneDe = contato => {
 };
 
 async function enviarEvolution(evo, numero, texto) {
-  const url = evo.url.replace(/\/+$/, '') + '/message/sendText/' + encodeURIComponent(evo.inst);
+  const url = evo.url.replace(/(\/manager)?\/*$/, '') + '/message/sendText/' + encodeURIComponent(evo.inst);
   const post = corpo => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: evo.key }, body: JSON.stringify(corpo) });
   let r = await post({ number: numero, text: texto });                                  // Evolution API v2
   if (r.status === 400) r = await post({ number: numero, textMessage: { text: texto } }); // Evolution API v1
