@@ -148,6 +148,9 @@
     <label for="modelo">Mensagem do WhatsApp <small>Escolha o texto que cada pessoa recebe. Celular do Brasil ou de Portugal recebe em português; dos outros países, em inglês.</small></label>
     <select id="modelo"></select>
     <div id="previa" aria-live="polite"><b>Brasil</b><p id="previa-pt"></p><b>Outros países</b><p id="previa-en"></p></div>
+    <div class="botoes"><button type="button" class="sec" id="teste">Enviar teste</button></div>
+    <small>O teste manda só uma mensagem de exemplo, para a primeira pessoa da lista que tem celular. Não sorteia nada.</small>
+    <p id="teste-status" role="status"></p>
 
     <details id="evo">
       <summary>Envio automático pelo WhatsApp (Evolution API)</summary>
@@ -174,9 +177,11 @@
   <div id="resultado" hidden>
     <h2>Sorteio nº <span id="numero"></span> pronto!</h2>
     <p>Agora mande um link para cada pessoa.</p>
-    <p>Você não vê quem tirou quem. Este sorteio fica guardado neste navegador: pode fechar a página e voltar depois.</p>
+    <p>Você não vê quem tirou quem: os links não aparecem aqui, só vão para o celular de cada pessoa. Este sorteio fica guardado neste navegador: pode fechar a página e voltar depois.</p>
     <p id="prazo"></p>
     <button class="big" type="button" id="enviar-todos" hidden>Enviar todos pelo WhatsApp</button>
+    <button class="sec" type="button" id="lembrar" hidden>Enviar lembrete para todos</button>
+    <small id="lembrar-dica" hidden>O lembrete avisa quantos dias faltam, a data, o local e o valor, e manda de novo o link de cada pessoa.</small>
     <p id="envio-status" role="status"></p>
     <p class="aviso" id="dica-evo">Os botões abaixo abrem o WhatsApp para você enviar um por um. Para a página enviar sozinha, cole a chave em "Envio automático pelo WhatsApp (Evolution API)", logo acima do botão de sortear.</p>
     <ul id="links"></ul>
@@ -373,8 +378,10 @@ function telaOrganizador() {
   }
   const lerPessoas = () => [...$('linhas').children]
     .map(d => ({ nome: d.children[0].value.trim(), pais: d.children[1].value, contato: d.children[2].value.trim() })).filter(p => p.nome);
+  const alvoTeste = () => lerPessoas().find(p => foneDe(p.contato, p.pais));
   function atualizarLista() {
     const ps = lerPessoas();
+    $('teste').textContent = alvoTeste() ? 'Enviar teste para ' + alvoTeste().nome : 'Enviar teste';
     $('total').textContent = ps.length;
     $('nomes-lista').replaceChildren(...ps.map(p => {
       const li = document.createElement('li');
@@ -455,20 +462,60 @@ function telaOrganizador() {
     catch (e) { l.falha = e.message === 'Failed to fetch' ? 'sem conexão com o servidor' : e.message; return false; }
   }
 
+  $('teste').onclick = async () => {
+    const p = alvoTeste();
+    if (!p) return void ($('teste-status').textContent = 'Coloque na lista pelo menos uma pessoa com celular.');
+    if (!evoPronto()) return void ($('teste-status').textContent = 'O envio automático não está configurado neste aparelho.');
+    const link = location.href.split('#')[0] + '#' + codificar({ de: p.nome, para: falaPortugues(p.pais) ? 'Exemplo (teste)' : 'Example (test)', n: 1 });
+    $('teste').disabled = true;
+    $('teste-status').textContent = 'Enviando teste…';
+    try {
+      await enviarEvolution(lerEvo(), foneDe(p.contato, p.pais), '🧪 TESTE\n' + mensagem({ ...p, link }));
+      $('teste-status').textContent = 'Teste enviado para ' + p.nome + '. Confira o WhatsApp.';
+    } catch (e) { $('teste-status').textContent = 'O teste falhou: ' + (e.message === 'Failed to fetch' ? 'sem conexão com o servidor' : e.message) + '.'; }
+    $('teste').disabled = false;
+  };
+
+  // Envia um por um, com intervalo; devolve os nomes de quem falhou.
+  async function disparar(botao, fila, enviar) {
+    botao.disabled = true;
+    const falhas = [];
+    for (const [i, l] of fila.entries()) {
+      $('envio-status').textContent = 'Enviando ' + (i + 1) + ' de ' + fila.length + '…';
+      if (!await enviar(l)) falhas.push(l.nome);
+      mostrarResultado();
+      await new Promise(r => setTimeout(r, 1500)); // espaça os envios para o WhatsApp não tratar como spam
+    }
+    botao.disabled = false;
+    return falhas;
+  }
+
+  const lembrete = l => {
+    const pt = falaPortugues(l.pais ?? '55');
+    const dias = est.data ? Math.round((dia(est.data) - hoje) / 864e5) : -1;
+    return [
+      pt ? '⏰ ' + l.nome + ', lembrete do amigo secreto da família Farid!' : '⏰ ' + l.nome + ', a reminder about the Farid family Secret Santa!',
+      dias === 0 ? (pt ? 'É hoje!' : "It's today!") : dias === 1 ? (pt ? 'É amanhã!' : "It's tomorrow!") : dias > 1 && (pt ? 'Faltam ' + dias + ' dias!' : dias + ' days to go!'),
+      est.data && (pt ? 'Data: ' : 'Date: ') + dia(est.data).toLocaleDateString(pt ? 'pt-BR' : 'en-US'),
+      est.local && (pt ? 'Local: ' : 'Place: ') + est.local,
+      est.valor && (pt ? 'Presente de até ' : 'Gift up to ') + est.valor,
+      pt ? 'Seu link, caso tenha perdido:' : 'Your link, in case you lost it:',
+      l.link,
+    ].filter(Boolean).join('\n');
+  };
+  $('lembrar').onclick = async () => {
+    const fila = est.links.filter(fone);
+    if (!fila.length || !confirm('Enviar o lembrete para ' + fila.length + ' pessoas agora?')) return;
+    const falhas = await disparar($('lembrar'), fila, l => enviarEvolution(lerEvo(), fone(l), lembrete(l)).then(() => true, () => false));
+    $('envio-status').textContent = (fila.length - falhas.length) + ' lembretes enviados' + (falhas.length ? '. Não chegou para: ' + falhas.join(', ') : '') + '.';
+  };
+
   $('enviar-todos').onclick = async () => {
     const fila = est.links.filter(l => fone(l) && !l.enviado);
     const semFone = est.links.filter(l => !fone(l)).length;
     if (!fila.length) return void ($('envio-status').textContent = 'Não há ninguém com celular esperando envio.');
     if (!confirm('Enviar ' + fila.length + ' mensagens de WhatsApp agora?')) return;
-    $('enviar-todos').disabled = true;
-    let falhas = 0;
-    for (const [i, l] of fila.entries()) {
-      $('envio-status').textContent = 'Enviando ' + (i + 1) + ' de ' + fila.length + '…';
-      if (!await enviarPara(l)) falhas++;
-      mostrarResultado();
-      await new Promise(r => setTimeout(r, 1500)); // espaça os envios para o WhatsApp não tratar como spam
-    }
-    $('enviar-todos').disabled = false;
+    const falhas = (await disparar($('enviar-todos'), fila, enviarPara)).length;
     $('envio-status').textContent = (fila.length - falhas) + ' enviadas, ' + falhas + ' com falha'
       + (semFone ? ', ' + semFone + ' sem celular (envie pelo botão da pessoa)' : '') + '.'
       + (falhas ? ' Clique de novo para tentar só as que falharam.' : '');
@@ -481,27 +528,32 @@ function telaOrganizador() {
     $('prazo').textContent = est.data
       ? 'Para refazer (alguém saiu ou entrou), mude a lista acima e sorteie de novo até ' + limiteRefazer(est.data).toLocaleDateString('pt-BR') + '.'
       : 'Para refazer (alguém saiu ou entrou), mude a lista acima e sorteie de novo.';
-    $('enviar-todos').hidden = !evoPronto();
+    $('enviar-todos').hidden = $('lembrar').hidden = $('lembrar-dica').hidden = !evoPronto();
     $('dica-evo').hidden = !!evoPronto();
     $('links').replaceChildren(...est.links.map(l => {
       const { nome, contato, link, enviado, falha } = l;
       const li = document.createElement('li');
       const b = document.createElement('b');
       b.textContent = nome;
-      const zap = document.createElement('a');
-      zap.className = 'btn';
-      zap.target = '_blank';
-      zap.rel = 'noopener';
       const msg = mensagem(l);
       const ehEmail = contato.includes('@');
       const numero = fone(l);
-      zap.href = ehEmail
-        ? 'mailto:' + encodeURIComponent(contato) + '?subject=' + encodeURIComponent(falaPortugues(l.pais ?? '55') ? 'Seu amigo secreto' : 'Your Secret Santa') + '&body=' + encodeURIComponent(msg)
-        : 'https://wa.me/' + numero + '?text=' + encodeURIComponent(msg);
-      zap.textContent = ehEmail ? 'Enviar por e-mail' : 'Enviar no WhatsApp';
-      if (evoPronto() && numero) { // com a Evolution configurada, o botão envia direto em vez de abrir o WhatsApp
-        if (enviado) zap.textContent = 'Enviar de novo';
-        zap.onclick = async ev => { ev.preventDefault(); zap.textContent = 'Enviando…'; await enviarPara(l); mostrarResultado(); };
+      // Com a Evolution e celular, a página envia sozinha e o link nem aparece: quem organiza não consegue espiar.
+      // shortcut: o link continua guardado no navegador (localStorage); só não fica à vista. Esconder de verdade pede servidor.
+      const auto = evoPronto() && numero;
+      const zap = document.createElement(auto ? 'button' : 'a');
+      if (auto) {
+        zap.type = 'button';
+        zap.textContent = enviado ? 'Enviar de novo' : 'Enviar';
+        zap.onclick = async () => { zap.textContent = 'Enviando…'; await enviarPara(l); mostrarResultado(); };
+      } else {
+        zap.className = 'btn';
+        zap.target = '_blank';
+        zap.rel = 'noopener';
+        zap.href = ehEmail
+          ? 'mailto:' + encodeURIComponent(contato) + '?subject=' + encodeURIComponent(falaPortugues(l.pais ?? '55') ? 'Seu amigo secreto' : 'Your Secret Santa') + '&body=' + encodeURIComponent(msg)
+          : 'https://wa.me/' + numero + '?text=' + encodeURIComponent(msg);
+        zap.textContent = ehEmail ? 'Enviar por e-mail' : 'Enviar no WhatsApp';
       }
       const copiar = document.createElement('button');
       copiar.type = 'button';
@@ -513,7 +565,7 @@ function telaOrganizador() {
       };
       const st = document.createElement('i');
       st.textContent = enviado ? 'Enviado ✓' : falha ? 'Falhou: ' + falha : '';
-      li.append(b, zap, copiar, st);
+      li.append(b, zap, ...(auto ? [] : [copiar]), st);
       return li;
     }));
     $('resultado').hidden = false;
