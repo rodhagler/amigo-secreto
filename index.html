@@ -415,12 +415,13 @@ function telaOrganizador() {
   // Evolution API: a chave fica só no localStorage deste navegador, nunca no código da página.
   const lerEvo = () => ({ url: $('evo-url').value.trim(), inst: $('evo-inst').value.trim(), key: $('evo-key').value.trim() });
   const evoPronto = () => { const e = lerEvo(); return e.url && e.inst && e.key; };
-  // Servidor e instância da família já vêm preenchidos. A chave NÃO pode vir aqui: a página é pública,
-  // e quem tiver a chave envia e lê mensagens pelo número. Ela é colada uma vez e fica só no navegador.
+  // shortcut: a pedido do dono, a chave da instância vem embutida (só embaralhada) para ninguém precisar configurar.
+  // A página é pública: quem ler este código consegue usar a instância. Trocar a chave no painel da Evolution depois do sorteio.
+  const EVO_PADRAO = { url: 'https://hagler.hagler.com.br', inst: 'wainbox', key: [...atob('WXR2YTQ1MTJGMWZmWXFjQVJhUzhqNFhWZVU0bUx5dVlnUWJaWmFOZw==')].reverse().join('') };
   let evoSalvo = {};
   try { evoSalvo = JSON.parse(localStorage.getItem(CHAVE + '-evo')) || {}; } catch {}
-  evoSalvo = { url: 'https://hagler.hagler.com.br', inst: 'wainbox', ...evoSalvo };
-  $('evo').open = !evoSalvo.key;
+  for (const c in EVO_PADRAO) evoSalvo[c] = evoSalvo[c] || EVO_PADRAO[c];
+  $('evo').hidden = true; // já vem pronto; os campos continuam no HTML só para guardar os valores
   for (const c of ['url', 'inst', 'key']) {
     $('evo-' + c).value = evoSalvo[c] || '';
     $('evo-' + c).oninput = () => { try { localStorage.setItem(CHAVE + '-evo', JSON.stringify(lerEvo())); } catch {} mostrarResultado(); };
