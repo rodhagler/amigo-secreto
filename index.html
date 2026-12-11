@@ -108,6 +108,7 @@
     <p id="prazo"></p>
     <button class="big" type="button" id="enviar-todos" hidden>Enviar todos pelo WhatsApp</button>
     <p id="envio-status" role="status"></p>
+    <p class="aviso" id="dica-evo">Os botões abaixo abrem o WhatsApp para você enviar um por um. Para a página enviar sozinha, preencha "Envio automático pelo WhatsApp (Evolution API)" logo acima do botão de sortear.</p>
     <ul id="links"></ul>
   </div>
 </section>
@@ -260,11 +261,16 @@ function telaOrganizador() {
   try { evoSalvo = JSON.parse(localStorage.getItem(CHAVE + '-evo')) || {}; } catch {}
   for (const c of ['url', 'inst', 'key']) {
     $('evo-' + c).value = evoSalvo[c] || '';
-    $('evo-' + c).oninput = () => { try { localStorage.setItem(CHAVE + '-evo', JSON.stringify(lerEvo())); } catch {} $('enviar-todos').hidden = !(est.n && evoPronto()); };
+    $('evo-' + c).oninput = () => { try { localStorage.setItem(CHAVE + '-evo', JSON.stringify(lerEvo())); } catch {} mostrarResultado(); };
   }
 
   const mensagem = (nome, link) => 'Oi, ' + nome + '! Toque no link para ver quem você tirou no amigo secreto'
     + (est.n > 1 ? ' (sorteio refeito, ignore o link anterior)' : '') + ': ' + link;
+
+  async function enviarPara(l) {
+    try { await enviarEvolution(lerEvo(), foneDe(l.contato), mensagem(l.nome, l.link)); l.enviado = true; delete l.falha; guardar(est); return true; }
+    catch (e) { l.falha = e.message === 'Failed to fetch' ? 'sem conexão com o servidor' : e.message; return false; }
+  }
 
   $('enviar-todos').onclick = async () => {
     const fila = est.links.filter(l => foneDe(l.contato) && !l.enviado);
@@ -275,8 +281,7 @@ function telaOrganizador() {
     let falhas = 0;
     for (const [i, l] of fila.entries()) {
       $('envio-status').textContent = 'Enviando ' + (i + 1) + ' de ' + fila.length + '…';
-      try { await enviarEvolution(lerEvo(), foneDe(l.contato), mensagem(l.nome, l.link)); l.enviado = true; guardar(est); }
-      catch (e) { falhas++; l.falha = e.message === 'Failed to fetch' ? 'sem conexão com o servidor' : e.message; }
+      if (!await enviarPara(l)) falhas++;
       mostrarResultado();
       await new Promise(r => setTimeout(r, 1500)); // espaça os envios para o WhatsApp não tratar como spam
     }
@@ -294,7 +299,9 @@ function telaOrganizador() {
       ? 'Para refazer (alguém saiu ou entrou), mude a lista acima e sorteie de novo até ' + limiteRefazer(est.data).toLocaleDateString('pt-BR') + '.'
       : 'Para refazer (alguém saiu ou entrou), mude a lista acima e sorteie de novo.';
     $('enviar-todos').hidden = !evoPronto();
-    $('links').replaceChildren(...est.links.map(({ nome, contato, link, enviado, falha }) => {
+    $('dica-evo').hidden = !!evoPronto();
+    $('links').replaceChildren(...est.links.map(l => {
+      const { nome, contato, link, enviado, falha } = l;
       const li = document.createElement('li');
       const b = document.createElement('b');
       b.textContent = nome;
@@ -309,6 +316,10 @@ function telaOrganizador() {
         ? 'mailto:' + encodeURIComponent(contato) + '?subject=' + encodeURIComponent('Seu amigo secreto') + '&body=' + encodeURIComponent(msg)
         : 'https://wa.me/' + fone + '?text=' + encodeURIComponent(msg);
       zap.textContent = ehEmail ? 'Enviar por e-mail' : 'Enviar no WhatsApp';
+      if (evoPronto() && fone) { // com a Evolution configurada, o botão envia direto em vez de abrir o WhatsApp
+        if (enviado) zap.textContent = 'Enviar de novo';
+        zap.onclick = async ev => { ev.preventDefault(); zap.textContent = 'Enviando…'; await enviarPara(l); mostrarResultado(); };
+      }
       const copiar = document.createElement('button');
       copiar.type = 'button';
       copiar.className = 'sec';
