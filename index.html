@@ -314,6 +314,8 @@ function lerTxt(texto) {
     const m = l.match(/^(.*?)\s*[-–—:;,\t]\s*([+(\d].*|\S+@\S+)$/);
     if (!m) return { nome: l, contato: '', pais: '55' };
     let [, nome, contato] = m, pais = '55';
+    // "(305) 555-0100": DDD de 3 dígitos entre parênteses é formato dos EUA/Canadá; como Brasil, iria para o número errado.
+    if (/^\(\d{3}\)\s*\d{3}[-. ]?\d{4}$/.test(contato)) pais = '1';
     if (contato.startsWith('+')) {
       const d = contato.replace(/\D/g, '');
       pais = PAISES.map(p => p[0]).filter(c => c && d.startsWith(c)).sort((a, b) => b.length - a.length)[0] || '';
