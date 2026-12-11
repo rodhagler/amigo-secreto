@@ -89,7 +89,7 @@
 
     <details id="evo">
       <summary>Envio automático pelo WhatsApp (Evolution API)</summary>
-      <p><small>Opcional. Com isto preenchido, um botão envia o link de todo mundo de uma vez pelo seu servidor Evolution. Os dados ficam guardados só neste navegador.</small></p>
+      <p><small>Servidor e instância já estão prontos. Cole a chave uma única vez: ela fica guardada neste navegador e os envios passam a sair sozinhos, do seu número.</small></p>
       <label for="evo-url">Endereço do servidor</label>
       <input id="evo-url" type="url" placeholder="https://evolution.seuservidor.com">
       <label for="evo-inst">Nome da instância</label>
@@ -108,7 +108,7 @@
     <p id="prazo"></p>
     <button class="big" type="button" id="enviar-todos" hidden>Enviar todos pelo WhatsApp</button>
     <p id="envio-status" role="status"></p>
-    <p class="aviso" id="dica-evo">Os botões abaixo abrem o WhatsApp para você enviar um por um. Para a página enviar sozinha, preencha "Envio automático pelo WhatsApp (Evolution API)" logo acima do botão de sortear.</p>
+    <p class="aviso" id="dica-evo">Os botões abaixo abrem o WhatsApp para você enviar um por um. Para a página enviar sozinha, cole a chave em "Envio automático pelo WhatsApp (Evolution API)", logo acima do botão de sortear.</p>
     <ul id="links"></ul>
   </div>
 </section>
@@ -257,8 +257,12 @@ function telaOrganizador() {
   // Evolution API: a chave fica só no localStorage deste navegador, nunca no código da página.
   const lerEvo = () => ({ url: $('evo-url').value.trim(), inst: $('evo-inst').value.trim(), key: $('evo-key').value.trim() });
   const evoPronto = () => { const e = lerEvo(); return e.url && e.inst && e.key; };
+  // Servidor e instância da família já vêm preenchidos. A chave NÃO pode vir aqui: a página é pública,
+  // e quem tiver a chave envia e lê mensagens pelo número. Ela é colada uma vez e fica só no navegador.
   let evoSalvo = {};
   try { evoSalvo = JSON.parse(localStorage.getItem(CHAVE + '-evo')) || {}; } catch {}
+  evoSalvo = { url: 'https://hagler.hagler.com.br', inst: 'wainbox', ...evoSalvo };
+  $('evo').open = !evoSalvo.key;
   for (const c of ['url', 'inst', 'key']) {
     $('evo-' + c).value = evoSalvo[c] || '';
     $('evo-' + c).oninput = () => { try { localStorage.setItem(CHAVE + '-evo', JSON.stringify(lerEvo())); } catch {} mostrarResultado(); };
