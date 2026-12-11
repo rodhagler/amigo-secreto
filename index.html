@@ -129,9 +129,10 @@
       <div class="botoes">
         <button type="button" class="sec" id="mais">+ Adicionar pessoa</button>
         <button type="button" class="sec" id="exportar">Baixar cópia da lista</button>
-        <button type="button" class="sec" id="importar">Carregar cópia</button>
-        <input type="file" id="arquivo" accept="application/json,.json" hidden>
+        <button type="button" class="sec" id="importar">Carregar lista (TXT ou cópia)</button>
+        <input type="file" id="arquivo" accept=".txt,.json,text/plain,application/json" hidden>
       </div>
+      <small>Para carregar do Bloco de Notas: um arquivo TXT com uma pessoa por linha, no formato <b>Nome - telefone</b>. Para número de fora do Brasil, comece com + e o código do país (ex.: John - +1 305 555 0100).</small>
     </fieldset>
 
     <label for="bloqueios">Quem não pode se tirar? (opcional) <small>Um par por linha, separado por vírgula. Ex.: Ana, João</small></label>
@@ -305,6 +306,23 @@ const MENSAGENS = [
     pt: 'Oi, {nome}! É o amigo secreto da família Farid.\n1) Toque no link abaixo.\n2) Toque no botão vermelho.\n3) Veja quem você tirou e guarde segredo!',
     en: "Hi, {nome}! It's the Farid family Secret Santa.\n1) Tap the link below.\n2) Tap the red button.\n3) See who you got and keep it a secret!" },
 ];
+// <txt>
+// Lê a lista do Bloco de Notas: uma pessoa por linha, "Nome - telefone" (ou e-mail). Linha só com nome também vale.
+// Número começando com + traz o país junto; sem +, é do Brasil.
+function lerTxt(texto) {
+  return texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^(.*?)\s*[-–—:;,\t]\s*([+(\d].*|\S+@\S+)$/);
+    if (!m) return { nome: l, contato: '', pais: '55' };
+    let [, nome, contato] = m, pais = '55';
+    if (contato.startsWith('+')) {
+      const d = contato.replace(/\D/g, '');
+      pais = PAISES.map(p => p[0]).filter(c => c && d.startsWith(c)).sort((a, b) => b.length - a.length)[0] || '';
+      if (pais) contato = d.slice(pais.length);
+    }
+    return { nome, contato, pais };
+  }).filter(p => p.nome);
+}
+// </txt>
 const falaPortugues = pais => pais === '55' || pais === '351';
 
 // Número completo para o WhatsApp (só dígitos, com código do país), ou '' se não houver celular.
@@ -379,10 +397,16 @@ function telaOrganizador() {
   $('importar').onclick = () => $('arquivo').click();
   $('arquivo').onchange = async () => {
     try {
-      const d = JSON.parse(await $('arquivo').files[0].text());
+      const bytes = await $('arquivo').files[0].arrayBuffer();
+      let texto;
+      try { texto = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+      catch { texto = new TextDecoder('windows-1252').decode(bytes); } // Bloco de Notas antigo salva em ANSI
+      let d;
+      try { d = JSON.parse(texto); } catch { d = { pessoas: lerTxt(texto), bloqueios: $('bloqueios').value }; }
+      if (!d.pessoas.length) throw 0;
       preencher(d.pessoas.map(p => ({ nome: String(p.nome || ''), contato: String(p.contato || ''), pais: PAISES.some(x => x[0] === p.pais) ? p.pais : '55' })));
       $('bloqueios').value = String(d.bloqueios || '');
-    } catch { alert('Não consegui ler esse arquivo. Use o que foi baixado em "Baixar cópia da lista".'); }
+    } catch { alert('Não consegui ler esse arquivo. Use um TXT com "Nome - telefone" em cada linha, ou o arquivo baixado em "Baixar cópia da lista".'); }
     $('arquivo').value = '';
   };
 
@@ -408,7 +432,7 @@ function telaOrganizador() {
   };
 
   MENSAGENS.forEach((m, i) => $('modelo').add(new Option((i + 1) + '. ' + m.nome, i)));
-  try { $('modelo').value = MENSAGENS[localStorage.getItem(CHAVE + '-msg')] ? localStorage.getItem(CHAVE + '-msg') : 0; } catch {}
+  try { $('modelo').value = MENSAGENS[localStorage.getItem(CHAVE + '-msg')] ? localStorage.getItem(CHAVE + '-msg') : 2; } catch {} // padrão da família: nº 3, Suspense
   const mensagem = l => {
     const pt = falaPortugues(l.pais ?? '55');
     return MENSAGENS[$('modelo').value][pt ? 'pt' : 'en'].replace('{nome}', () => l.nome)
