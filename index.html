@@ -64,6 +64,10 @@
   @media (min-width: 1240px) {
     #lista { position: fixed; top: 24px; left: calc(50% + 356px); width: 250px; max-height: calc(100vh - 48px); overflow: auto; margin: 0; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
   }
+  #previa { background: #e7f6df; border-radius: 4px 14px 14px 14px; padding: 12px 14px; margin-top: 10px; font-size: .9em; white-space: pre-wrap; }
+  #previa b { display: block; font-size: .8em; text-transform: uppercase; letter-spacing: .08em; color: #4a5a4c; }
+  #previa p { margin: 0; }
+  #previa p + b { margin-top: 12px; }
   #resultado { margin-top: 32px; padding-top: 24px; border-top: 3px dashed #c9bfa6; }
 
   /* Tela de quem recebeu o link */
@@ -139,6 +143,10 @@
     <input id="data" type="date">
     <label for="local">Local (opcional)</label>
     <input id="local" placeholder="Casa da vó">
+
+    <label for="modelo">Mensagem do WhatsApp <small>Escolha o texto que cada pessoa recebe. Celular do Brasil ou de Portugal recebe em português; dos outros países, em inglês.</small></label>
+    <select id="modelo"></select>
+    <div id="previa" aria-live="polite"><b>Brasil</b><p id="previa-pt"></p><b>Outros países</b><p id="previa-en"></p></div>
 
     <details id="evo">
       <summary>Envio automático pelo WhatsApp (Evolution API)</summary>
@@ -279,6 +287,24 @@ function guardar(est) { try { localStorage.setItem(CHAVE, JSON.stringify(est)); 
 // [código do país, nome]. '' = outro país: a pessoa digita o número já com o código.
 const PAISES = [['55', 'Brasil'], ['1', 'EUA / Canadá'], ['351', 'Portugal'], ['44', 'Reino Unido'], ['34', 'Espanha'], ['39', 'Itália'], ['33', 'França'],
   ['49', 'Alemanha'], ['41', 'Suíça'], ['54', 'Argentina'], ['52', 'México'], ['961', 'Líbano'], ['971', 'Emirados Árabes'], ['61', 'Austrália'], ['81', 'Japão'], ['', 'Outro país']];
+// Textos da mensagem. {nome} vira o nome da pessoa; o link vai sempre na linha de baixo.
+const MENSAGENS = [
+  { nome: 'Simples',
+    pt: 'Oi, {nome}! Toque no link para ver quem você tirou no amigo secreto da família Farid:',
+    en: 'Hi, {nome}! Tap the link to see who you got in the Farid family Secret Santa:' },
+  { nome: 'Festiva',
+    pt: '🎁 {nome}, o amigo secreto da família Farid foi sorteado! Toque no link, jogue o dado e descubra quem você tirou:',
+    en: '🎁 {nome}, the Farid family Secret Santa draw is done! Tap the link, roll the die and find out who you got:' },
+  { nome: 'Suspense',
+    pt: '🤫 Psiu, {nome}... só você pode ver isto. Seu amigo secreto da família Farid está neste link:',
+    en: '🤫 Psst, {nome}... this is for your eyes only. Your Farid family Secret Santa match is behind this link:' },
+  { nome: 'Carinhosa',
+    pt: 'Olá, {nome}! Com carinho, da família Farid: chegou a hora do nosso amigo secreto. Toque no link para saber quem você vai presentear:',
+    en: "Hello, {nome}! With love from the Farid family: it's Secret Santa time. Tap the link to see who you'll be giving a gift to:" },
+  { nome: 'Passo a passo',
+    pt: 'Oi, {nome}! É o amigo secreto da família Farid.\n1) Toque no link abaixo.\n2) Toque no botão vermelho.\n3) Veja quem você tirou e guarde segredo!',
+    en: "Hi, {nome}! It's the Farid family Secret Santa.\n1) Tap the link below.\n2) Tap the red button.\n3) See who you got and keep it a secret!" },
+];
 const falaPortugues = pais => pais === '55' || pais === '351';
 
 // Número completo para o WhatsApp (só dígitos, com código do país), ou '' se não houver celular.
@@ -381,10 +407,20 @@ function telaOrganizador() {
     catch { prompt('Copie o link de configuração:', link); }
   };
 
-  const mensagem = l => (falaPortugues(l.pais ?? '55')
-    ? 'Oi, ' + l.nome + '! Toque no link para ver quem você tirou no amigo secreto da família Farid' + (est.n > 1 ? ' (sorteio refeito, ignore o link anterior)' : '')
-    : 'Hi, ' + l.nome + '! Tap the link to see who you got in the Farid family Secret Santa' + (est.n > 1 ? ' (the draw was redone, ignore the earlier link)' : '')
-  ) + ': ' + l.link;
+  MENSAGENS.forEach((m, i) => $('modelo').add(new Option((i + 1) + '. ' + m.nome, i)));
+  try { $('modelo').value = MENSAGENS[localStorage.getItem(CHAVE + '-msg')] ? localStorage.getItem(CHAVE + '-msg') : 0; } catch {}
+  const mensagem = l => {
+    const pt = falaPortugues(l.pais ?? '55');
+    return MENSAGENS[$('modelo').value][pt ? 'pt' : 'en'].replace('{nome}', () => l.nome)
+      + (est.n > 1 ? (pt ? '\n⚠️ O sorteio foi refeito: ignore o link anterior.' : '\n⚠️ The draw was redone: ignore the earlier link.') : '')
+      + '\n' + l.link;
+  };
+  const previa = () => {
+    $('previa-pt').textContent = mensagem({ nome: 'Maria', pais: '55', link: 'https://… (link da Maria)' });
+    $('previa-en').textContent = mensagem({ nome: 'John', pais: '1', link: 'https://… (John\'s link)' });
+  };
+  $('modelo').onchange = () => { try { localStorage.setItem(CHAVE + '-msg', $('modelo').value); } catch {} previa(); mostrarResultado(); };
+  previa();
   const fone = l => foneDe(l.contato, l.pais);
 
   async function enviarPara(l) {
