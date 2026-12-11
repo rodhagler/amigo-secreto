@@ -3,40 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Amigo Secreto da Família</title>
+<title>Amigo Secreto da Família Farid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&display=swap">
 <style>
-  body { font-family: system-ui, sans-serif; font-size: 20px; line-height: 1.5; margin: 0; background: #f4f7f2; color: #1c2b1e; }
-  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 64px; }
-  h1 { font-size: 1.6em; margin: 0 0 16px; }
-  label { display: block; margin-top: 16px; font-weight: 600; }
+  :root { --verde: #0f3d2e; --verde2: #1f7a3a; --vermelho: #b3261e; --ouro: #d9a441; --creme: #fffaf0; --tinta: #1c2b1e; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; font-size: 20px; line-height: 1.5; margin: 0; color: var(--tinta); min-height: 100vh;
+    background-color: var(--verde);
+    background-image: radial-gradient(circle at 20px 20px, rgba(255,255,255,.10) 2px, transparent 3px), radial-gradient(circle at 60px 70px, rgba(217,164,65,.22) 2px, transparent 3px), radial-gradient(ellipse at top, #17573f, transparent 70%);
+    background-size: 80px 100px, 110px 130px, 100% 100%; }
+  main { max-width: 680px; margin: 0 auto; padding: 16px 12px 64px; }
+
+  header { text-align: center; color: var(--creme); padding: 20px 0 24px; }
+  header svg { width: 96px; height: 96px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+  header p { margin: 6px 0 0; letter-spacing: .28em; text-transform: uppercase; font-size: .8em; color: var(--ouro); font-weight: 700; }
+  h1 { font-family: Fraunces, Georgia, serif; font-size: 2.4em; line-height: 1.1; margin: 4px 0 0; font-weight: 700; }
+  h2 { font-family: Fraunces, Georgia, serif; font-size: 1.5em; line-height: 1.2; margin: 0 0 12px; }
+
+  section { background: var(--creme); border-radius: 20px; padding: 28px 20px 32px; box-shadow: 0 18px 40px rgba(0,0,0,.35); position: relative; overflow: hidden; }
+  section::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 10px; /* fita de presente */
+    background: repeating-linear-gradient(135deg, var(--vermelho) 0 18px, var(--ouro) 18px 24px); }
+
+  label, legend { display: block; margin-top: 18px; font-weight: 700; padding: 0; }
   small { font-weight: 400; color: #4a5a4c; display: block; }
-  input, textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border: 2px solid #8aa18d; border-radius: 8px; background: #fff; }
-  button, a.btn { font: inherit; font-weight: 600; padding: 12px 18px; border: 0; border-radius: 8px; background: #1f7a3a; color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
-  button.sec { background: #fff; color: #1f7a3a; border: 2px solid #1f7a3a; }
-  .big { font-size: 1.2em; padding: 18px 28px; margin-top: 24px; }
-  .erro { color: #a11; font-weight: 600; margin-top: 16px; }
-  .aviso { background: #fff3cd; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
-  li { list-style: none; background: #fff; border-radius: 8px; padding: 12px; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  li b { flex: 1 1 100%; }
+  input, textarea { width: 100%; font: inherit; padding: 12px; border: 2px solid #c9bfa6; border-radius: 12px; background: #fff; color: inherit; }
+  input:focus, textarea:focus { outline: 3px solid var(--ouro); border-color: var(--verde2); }
+  button, a.btn { font: inherit; font-weight: 700; padding: 12px 18px; border: 0; border-radius: 999px; background: var(--verde2); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; transition: transform .1s, box-shadow .1s; }
+  button:hover, a.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,.2); }
+  button:focus-visible, a.btn:focus-visible, summary:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+  button:disabled { opacity: .6; cursor: wait; }
+  button.sec { background: #fff; color: var(--verde2); border: 2px solid var(--verde2); }
+  .big { font-size: 1.2em; padding: 18px 30px; margin-top: 24px; background: var(--vermelho); box-shadow: 0 6px 0 #7d1a14; }
+  .big:hover { box-shadow: 0 7px 0 #7d1a14; }
+  .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #7d1a14; }
+  .erro { color: #a11; font-weight: 700; margin-top: 16px; }
+  .aviso { background: #fff3cd; border-left: 6px solid var(--ouro); padding: 12px; border-radius: 10px; margin: 0 0 16px; }
   ul { padding: 0; }
-  #nome-sorteado { font-size: 2.6em; font-weight: 800; color: #1f7a3a; margin: 16px 0; overflow-wrap: anywhere; }
+  li { list-style: none; background: #fff; border: 1px solid #eadfc8; border-radius: 14px; padding: 14px; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  li b { flex: 1 1 100%; font-size: 1.1em; }
+  li i { font-style: normal; font-weight: 700; color: var(--verde2); }
   .centro { text-align: center; }
   [hidden] { display: none !important; }
-  fieldset { border: 0; padding: 0; margin: 16px 0 0; }
-  legend { font-weight: 600; padding: 0; }
+  fieldset { border: 0; padding: 0; margin: 0; }
   .linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .linha input { flex: 1 1 180px; width: auto; }
   .linha button { background: #fff; color: #a11; border: 2px solid #a11; padding: 8px 14px; }
   .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  details { margin-top: 24px; background: #fff; border-radius: 8px; padding: 12px; }
-  summary { font-weight: 600; cursor: pointer; }
-  li i { font-style: normal; font-weight: 600; }
+  .botoes button { font-size: .85em; padding: 8px 14px; }
+  details { margin-top: 24px; background: #fff; border: 1px solid #eadfc8; border-radius: 14px; padding: 14px; }
+  summary { font-weight: 700; cursor: pointer; }
+  #resultado { margin-top: 32px; padding-top: 24px; border-top: 3px dashed #c9bfa6; }
 
-  /* Dado 3D */
-  #cena { perspective: 700px; height: 260px; display: grid; place-items: center; overflow: hidden; }
+  /* Tela de quem recebeu o link */
+  #participante h2 { font-size: 2em; }
+  #nome-sorteado { font-family: Fraunces, Georgia, serif; font-size: 3.2em; line-height: 1.1; font-weight: 700; color: var(--vermelho); margin: 8px 0 16px; overflow-wrap: anywhere; }
+  #detalhes { display: inline-block; background: #fff; border: 1px solid #eadfc8; border-radius: 12px; padding: 8px 16px; }
+  #detalhes:empty { display: none; }
+
+  /* Dado 3D sobre uma mesa de feltro */
+  #cena { perspective: 700px; height: 280px; display: grid; place-items: center; overflow: hidden; margin-top: 16px; border-radius: 20px;
+    background: radial-gradient(ellipse at center, #1f7a3a, var(--verde)); box-shadow: inset 0 0 40px rgba(0,0,0,.5); }
   #dado { width: 120px; height: 120px; position: relative; transform-style: preserve-3d; transform: rotateX(-25deg) rotateY(-30deg); animation: rolar 2.8s cubic-bezier(.15,.6,.3,1); }
   /* Pintas desenhadas com gradientes: --p é a cor de uma pinta, cada var abaixo é uma posição. */
-  #dado span { position: absolute; inset: 0; background-color: #fff; border: 3px solid #1f7a3a; border-radius: 10px;
+  #dado span { position: absolute; inset: 0; background-color: #fff; border: 2px solid #d8d2c2; border-radius: 12px; box-shadow: inset 0 0 14px rgba(0,0,0,.12);
     --p: #b3261e 10%, transparent 11%;
     --c: radial-gradient(circle at 50% 50%, var(--p)); --tl: radial-gradient(circle at 25% 25%, var(--p)); --tr: radial-gradient(circle at 75% 25%, var(--p));
     --bl: radial-gradient(circle at 25% 75%, var(--p)); --br: radial-gradient(circle at 75% 75%, var(--p));
@@ -55,14 +85,26 @@
   }
   #revelado { animation: surgir .5s ease-out; }
   @keyframes surgir { from { transform: scale(.4); opacity: 0; } }
+  .confete { position: fixed; top: -20px; width: 10px; height: 16px; pointer-events: none; animation: cair 3.2s linear forwards; }
+  @keyframes cair { to { transform: translateY(110vh) rotate(720deg); } }
 </style>
 </head>
 <body>
 <main>
 
+<header>
+  <svg viewBox="0 0 96 96" aria-hidden="true">
+    <rect x="14" y="42" width="68" height="44" rx="6" fill="#b3261e"/>
+    <rect x="8" y="28" width="80" height="18" rx="6" fill="#d13a30"/>
+    <rect x="41" y="28" width="14" height="58" fill="#d9a441"/>
+    <path d="M48 28c-6-16-26-16-22-4 3 8 16 6 22 4zm0 0c6-16 26-16 22-4-3 8-16 6-22 4z" fill="#d9a441" stroke="#b9862c" stroke-width="2"/>
+  </svg>
+  <p>Amigo Secreto</p>
+  <h1>Família Farid</h1>
+</header>
+
 <!-- Tela do organizador -->
 <section id="organizador" hidden>
-  <h1>Amigo Secreto da Família</h1>
   <p class="aviso" id="aviso-local" hidden>Esta página está aberta direto do computador. Os links só vão abrir no celular dos outros depois que ela estiver publicada na internet.</p>
   <form id="form">
     <fieldset>
@@ -103,7 +145,8 @@
   </form>
 
   <div id="resultado" hidden>
-    <h2>Sorteio nº <span id="numero"></span> pronto! Mande um link para cada pessoa.</h2>
+    <h2>Sorteio nº <span id="numero"></span> pronto!</h2>
+    <p>Agora mande um link para cada pessoa.</p>
     <p>Você não vê quem tirou quem. Este sorteio fica guardado neste navegador: pode fechar a página e voltar depois.</p>
     <p id="prazo"></p>
     <button class="big" type="button" id="enviar-todos" hidden>Enviar todos pelo WhatsApp</button>
@@ -115,7 +158,7 @@
 
 <!-- Tela de quem recebeu o link -->
 <section id="participante" class="centro" hidden>
-  <h1>Olá, <span id="quem"></span>!</h1>
+  <h2>Olá, <span id="quem"></span>!</h2>
   <p class="aviso" id="novo-sorteio" hidden></p>
   <p id="antes">Confira se ninguém está olhando a sua tela.</p>
   <button class="big" id="revelar">Jogar o dado e ver quem eu tirei</button>
@@ -180,10 +223,18 @@ function telaParticipante(d) {
       .filter(Boolean).join(' · ');
     $('cena').hidden = true;
     $('revelado').hidden = false;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (let i = 0; i < 40; i++) {
+      const c = document.createElement('i');
+      c.className = 'confete';
+      c.style.cssText = 'left:' + Math.random() * 100 + 'vw;background:' + ['#b3261e', '#d9a441', '#1f7a3a', '#fff'][i % 4] + ';animation-delay:' + Math.random() + 's';
+      c.onanimationend = () => c.remove();
+      document.body.append(c);
+    }
   };
   $('revelar').onclick = () => {
     $('revelar').hidden = $('antes').hidden = true;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return mostrar();
+    // O dado rola mesmo com "reduzir animações" ligado no aparelho: é curto, pedido pelo toque e é a graça do sorteio. Só os confetes respeitam a preferência.
     $('cena').hidden = false;
     $('dado').addEventListener('animationend', () => setTimeout(mostrar, 500), { once: true });
   };
@@ -268,7 +319,7 @@ function telaOrganizador() {
     $('evo-' + c).oninput = () => { try { localStorage.setItem(CHAVE + '-evo', JSON.stringify(lerEvo())); } catch {} mostrarResultado(); };
   }
 
-  const mensagem = (nome, link) => 'Oi, ' + nome + '! Toque no link para ver quem você tirou no amigo secreto'
+  const mensagem = (nome, link) => 'Oi, ' + nome + '! Toque no link para ver quem você tirou no amigo secreto da família Farid'
     + (est.n > 1 ? ' (sorteio refeito, ignore o link anterior)' : '') + ': ' + link;
 
   async function enviarPara(l) {
