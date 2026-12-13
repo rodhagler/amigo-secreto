@@ -187,10 +187,6 @@
     <p id="envio-status" role="status"></p>
     <p class="aviso" id="dica-evo">Os botões abaixo abrem o WhatsApp para você enviar um por um. Para a página enviar sozinha, cole a chave em "Envio automático pelo WhatsApp (Evolution API)", logo acima do botão de sortear.</p>
     <ul id="links"></ul>
-    <button class="sec" type="button" id="conferir">Conferir o sorteio</button>
-    <p id="conferencia" role="status"></p>
-    <button class="sec" type="button" id="ver-pares" hidden>Mostrar quem tirou quem</button>
-    <ol id="pares" hidden></ol>
   </div>
 </section>
 
@@ -624,24 +620,6 @@ function telaOrganizador() {
   }
   mostrarResultado();
 
-  // Conferência: primeiro só diz se o sorteio está certo; a lista de quem tirou quem só aparece se pedirem, porque estraga a surpresa de quem olha.
-  $('conferir').onclick = () => {
-    const pares = est.links.map(l => decodificar(l.link.split('#')[1]));
-    const nomes = pares.map(p => p.de);
-    const ok = pares.every(p => p.de !== p.para && nomes.includes(p.para)) && new Set(pares.map(p => p.para)).size === pares.length;
-    $('conferencia').textContent = ok
-      ? '✓ Sorteio certo: ' + pares.length + ' pessoas, cada uma tirou outra pessoa, ninguém tirou a si mesmo e ninguém ficou sem ser tirado.'
-      : '⚠️ Há algo errado neste sorteio. Sorteie de novo.';
-    $('pares').replaceChildren(...pares.map(p => Object.assign(document.createElement('li'), { textContent: p.de + ' tirou ' + p.para })));
-    $('pares').hidden = true;
-    $('ver-pares').hidden = false;
-  };
-  $('ver-pares').onclick = () => {
-    if ($('pares').hidden && !confirm('Isto mostra quem cada pessoa tirou, inclusive quem tirou você. Quem olhar esta tela perde a surpresa.\n\nMostrar mesmo assim?')) return;
-    $('pares').hidden = !$('pares').hidden;
-    $('ver-pares').textContent = $('pares').hidden ? 'Mostrar quem tirou quem' : 'Esconder';
-  };
-
   $('form').onsubmit = e => {
     e.preventDefault();
     const erro = msg => { $('erro').textContent = msg; $('erro').hidden = false; };
@@ -678,7 +656,6 @@ function telaOrganizador() {
     };
     guardar(est);
     mostrarResultado();
-    $('conferencia').textContent = ''; $('pares').hidden = $('ver-pares').hidden = true; $('ver-pares').textContent = 'Mostrar quem tirou quem';
     $('resultado').scrollIntoView({ behavior: 'smooth' });
   };
 }
